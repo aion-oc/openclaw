@@ -31,6 +31,7 @@ export type ResolvedWhatsAppAccount = {
   isLegacyAuthDir: boolean;
   selfChatMode?: boolean;
   allowFrom?: string[];
+  allowTo?: string[];
   groupAllowFrom?: string[];
   groupPolicy?: GroupPolicy;
   mentionPatterns?: WhatsAppAccountConfig["mentionPatterns"];
@@ -140,6 +141,7 @@ export function resolveWhatsAppAccount(params: {
     selfChatMode: merged.selfChatMode,
     dmPolicy: merged.dmPolicy,
     allowFrom: merged.allowFrom,
+    allowTo: merged.allowTo,
     groupAllowFrom: merged.groupAllowFrom,
     groupPolicy: merged.groupPolicy,
     mentionPatterns: merged.mentionPatterns,

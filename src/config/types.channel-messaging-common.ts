@@ -26,6 +26,12 @@ export type CommonChannelMessagingConfig = {
   dmPolicy?: DmPolicy;
   /** Optional allowlist for inbound DM senders. */
   allowFrom?: Array<string | number>;
+  /**
+   * Optional allowlist for OUTBOUND message recipients. When set (and non-empty),
+   * outbound sends/replies/attachments are blocked unless the resolved target
+   * matches an entry. Use "*" to allow all recipients (default behavior when unset).
+   */
+  allowTo?: Array<string | number>;
   /** Default delivery target for CLI --deliver when no explicit --reply-to is provided. */
   defaultTo?: string;
   /** Optional allowlist for group/channel senders. */

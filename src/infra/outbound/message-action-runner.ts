@@ -77,6 +77,7 @@ import {
   applyCrossContextDecoration,
   buildCrossContextDecoration,
   type CrossContextDecoration,
+  enforceAllowToPolicy,
   enforceCrossContextPolicy,
   enforceMessageActionAllowlist,
   resolveEffectiveMessageToolsConfig,
@@ -1395,6 +1396,14 @@ export async function runMessageAction(
     toolContext: input.toolContext,
     cfg,
     agentId: resolvedAgentId,
+  });
+
+  enforceAllowToPolicy({
+    channel,
+    action,
+    args: params,
+    cfg,
+    accountId,
   });
 
   const gateway = resolveGateway(input);

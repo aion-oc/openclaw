@@ -126,6 +126,7 @@ export const telegramConfigAdapter = createScopedChannelConfigAdapter<
   defaultAccountId: resolveDefaultTelegramAccountId,
   clearBaseFields: ["botToken", "tokenFile", "name"],
   resolveAllowFrom: (account) => account.config.allowFrom,
+  resolveAllowTo: (account) => account.config.allowTo,
   formatAllowFrom: (allowFrom) =>
     formatAllowFromLowercase({ allowFrom, stripPrefixRe: /^(telegram|tg):/i }),
   resolveDefaultTo: (account) => account.config.defaultTo,

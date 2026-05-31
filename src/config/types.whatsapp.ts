@@ -59,6 +59,12 @@ type WhatsAppSharedConfig = {
   selfChatMode?: boolean;
   /** Optional allowlist for WhatsApp direct chats (E.164). */
   allowFrom?: string[];
+  /**
+   * Optional allowlist for OUTBOUND WhatsApp recipients (E.164 or group JID).
+   * When set and non-empty, the bot refuses to send to targets not listed here.
+   * Use "*" to allow all recipients.
+   */
+  allowTo?: string[];
   /** Default delivery target for CLI `--deliver` when no explicit `--reply-to` is provided (E.164 or group JID). */
   defaultTo?: string;
   /** Optional allowlist for WhatsApp group senders (E.164). */

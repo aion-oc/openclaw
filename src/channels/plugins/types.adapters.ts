@@ -141,6 +141,11 @@ export type ChannelConfigAdapter<ResolvedAccount> = {
     cfg: OpenClawConfig;
     accountId?: string | null;
   }) => Array<string | number> | undefined;
+  /** Optional outbound recipient allowlist for this channel/account. */
+  resolveAllowTo?: (params: {
+    cfg: OpenClawConfig;
+    accountId?: string | null;
+  }) => Array<string | number> | undefined;
   formatAllowFrom?: (params: {
     cfg: OpenClawConfig;
     accountId?: string | null;

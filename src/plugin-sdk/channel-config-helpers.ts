@@ -57,6 +57,7 @@ type ChannelConfigAdapterWithAccessors<ResolvedAccount> = Pick<
   | "setAccountEnabled"
   | "deleteAccount"
   | "resolveAllowFrom"
+  | "resolveAllowTo"
   | "formatAllowFrom"
   | "resolveDefaultTo"
 >;
@@ -114,6 +115,7 @@ type MultiAccountChannelConfigAdapterParams<
   inspectAccount?: (cfg: Config, accountId?: string | null) => unknown;
   clearBaseFields: string[];
   resolveAllowFrom: (account: AccessorAccount) => Array<string | number> | null | undefined;
+  resolveAllowTo?: (account: AccessorAccount) => Array<string | number> | null | undefined;
   formatAllowFrom: (allowFrom: Array<string | number>) => string[];
   resolveDefaultTo?: (account: AccessorAccount) => string | number | null | undefined;
 };
@@ -170,9 +172,10 @@ export function createScopedAccountConfigAccessors<
   resolveAllowFrom: (account: ResolvedAccount) => Array<string | number> | null | undefined;
   formatAllowFrom: (allowFrom: Array<string | number>) => string[];
   resolveDefaultTo?: (account: ResolvedAccount) => string | number | null | undefined;
+  resolveAllowTo?: (account: ResolvedAccount) => Array<string | number> | null | undefined;
 }): Pick<
   ChannelConfigAdapter<ResolvedAccount>,
-  "resolveAllowFrom" | "formatAllowFrom" | "resolveDefaultTo"
+  "resolveAllowFrom" | "resolveAllowTo" | "formatAllowFrom" | "resolveDefaultTo"
 > {
   const base = {
     resolveAllowFrom({ cfg, accountId }: { cfg: OpenClawConfig; accountId?: string | null }) {
@@ -185,12 +188,24 @@ export function createScopedAccountConfigAccessors<
     },
   };
 
+  const withAllowTo = params.resolveAllowTo
+    ? {
+        ...base,
+        resolveAllowTo({ cfg, accountId }: { cfg: OpenClawConfig; accountId?: string | null }) {
+          const resolved = params.resolveAllowTo?.(
+            params.resolveAccount({ cfg: cfg as Config, accountId }),
+          );
+          return resolved == null ? undefined : mapAllowFromEntries(resolved);
+        },
+      }
+    : base;
+
   if (!params.resolveDefaultTo) {
-    return base;
+    return withAllowTo;
   }
 
   return {
-    ...base,
+    ...withAllowTo,
     resolveDefaultTo({ cfg, accountId }) {
       return resolveOptionalConfigString(
         params.resolveDefaultTo?.(params.resolveAccount({ cfg: cfg as Config, accountId })),
@@ -264,6 +279,7 @@ function createChannelConfigAdapterWithAccessors<
   resolveAccessorAccount?: (params: ChannelConfigAccessorParams<Config>) => AccessorAccount;
   fallbackResolveAccessorAccount: (params: ChannelConfigAccessorParams<Config>) => AccessorAccount;
   resolveAllowFrom: (account: AccessorAccount) => Array<string | number> | null | undefined;
+  resolveAllowTo?: (account: AccessorAccount) => Array<string | number> | null | undefined;
   formatAllowFrom: (allowFrom: Array<string | number>) => string[];
   resolveDefaultTo?: (account: AccessorAccount) => string | number | null | undefined;
 }): ChannelConfigAdapterWithAccessors<ResolvedAccount> {
@@ -275,6 +291,7 @@ function createChannelConfigAdapterWithAccessors<
         params.fallbackResolveAccessorAccount,
       ),
       resolveAllowFrom: params.resolveAllowFrom,
+      resolveAllowTo: params.resolveAllowTo,
       formatAllowFrom: params.formatAllowFrom,
       resolveDefaultTo: params.resolveDefaultTo,
     }),
@@ -290,6 +307,7 @@ function createChannelConfigAdapterFromBase<
   resolveAccessorAccount?: (params: ChannelConfigAccessorParams<Config>) => AccessorAccount;
   resolveAccountForAccessors: (params: ChannelConfigAccessorParams<Config>) => AccessorAccount;
   resolveAllowFrom: (account: AccessorAccount) => Array<string | number> | null | undefined;
+  resolveAllowTo?: (account: AccessorAccount) => Array<string | number> | null | undefined;
   formatAllowFrom: (allowFrom: Array<string | number>) => string[];
   resolveDefaultTo?: (account: AccessorAccount) => string | number | null | undefined;
 }): ChannelConfigAdapterWithAccessors<ResolvedAccount> {
@@ -298,6 +316,7 @@ function createChannelConfigAdapterFromBase<
     resolveAccessorAccount: params.resolveAccessorAccount,
     fallbackResolveAccessorAccount: params.resolveAccountForAccessors,
     resolveAllowFrom: params.resolveAllowFrom,
+    resolveAllowTo: params.resolveAllowTo,
     formatAllowFrom: params.formatAllowFrom,
     resolveDefaultTo: params.resolveDefaultTo,
   });
@@ -362,6 +381,7 @@ export function createScopedChannelConfigAdapter<
       return params.resolveAccount(cfg, accountId) as unknown as AccessorAccount;
     },
     resolveAllowFrom: params.resolveAllowFrom,
+    resolveAllowTo: params.resolveAllowTo,
     formatAllowFrom: params.formatAllowFrom,
     resolveDefaultTo: params.resolveDefaultTo,
   });
@@ -493,6 +513,7 @@ export function createTopLevelChannelConfigAdapter<
   deleteMode?: "remove-section" | "clear-fields";
   clearBaseFields?: string[];
   resolveAllowFrom: (account: AccessorAccount) => Array<string | number> | null | undefined;
+  resolveAllowTo?: (account: AccessorAccount) => Array<string | number> | null | undefined;
   formatAllowFrom: (allowFrom: Array<string | number>) => string[];
   resolveDefaultTo?: (account: AccessorAccount) => string | number | null | undefined;
 }): ChannelConfigAdapterWithAccessors<ResolvedAccount> {
@@ -511,6 +532,7 @@ export function createTopLevelChannelConfigAdapter<
       return params.resolveAccount(cfg) as unknown as AccessorAccount;
     },
     resolveAllowFrom: params.resolveAllowFrom,
+    resolveAllowTo: params.resolveAllowTo,
     formatAllowFrom: params.formatAllowFrom,
     resolveDefaultTo: params.resolveDefaultTo,
   });
@@ -596,6 +618,7 @@ export function createHybridChannelConfigAdapter<
       return params.resolveAccount(cfg, accountId) as unknown as AccessorAccount;
     },
     resolveAllowFrom: params.resolveAllowFrom,
+    resolveAllowTo: params.resolveAllowTo,
     formatAllowFrom: params.formatAllowFrom,
     resolveDefaultTo: params.resolveDefaultTo,
   });

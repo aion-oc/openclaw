@@ -169,6 +169,82 @@ export function enforceMessageActionAllowlist(params: {
   throw new Error(`Message action "${params.action}" is disabled for this agent.`);
 }
 
+const ALLOW_TO_GUARDED_ACTIONS = new Set<ChannelMessageActionName>([
+  "send",
+  "poll",
+  "reply",
+  "sendWithEffect",
+  "sendAttachment",
+  "upload-file",
+  "thread-create",
+  "thread-reply",
+  "sticker",
+]);
+
+/**
+ * Enforce an outbound recipient allowlist (`channels.<provider>.allowTo`).
+ *
+ * Mirrors inbound `allowFrom`: when the channel/account defines a non-empty
+ * `allowTo` list, outbound message actions are blocked unless the resolved
+ * target matches an entry (provider-normalized). A `"*"` entry allows all
+ * recipients. When `allowTo` is unset/empty, all targets are allowed (no-op),
+ * preserving backwards-compatible behavior.
+ */
+export function enforceAllowToPolicy(params: {
+  channel: ChannelId;
+  action: ChannelMessageActionName;
+  args: Record<string, unknown>;
+  cfg: OpenClawConfig;
+  accountId?: string | null;
+}): void {
+  if (!ALLOW_TO_GUARDED_ACTIONS.has(params.action)) {
+    return;
+  }
+
+  const resolveAllowTo = getChannelPlugin(params.channel)?.config?.resolveAllowTo;
+  if (!resolveAllowTo) {
+    return;
+  }
+
+  const rawAllowTo = resolveAllowTo({
+    cfg: params.cfg,
+    accountId: params.accountId ?? undefined,
+  });
+  const allowTo = normalizeUniqueStringEntries(
+    (rawAllowTo ?? []).map((entry) => String(entry)),
+  );
+  if (allowTo.length === 0) {
+    // No outbound allowlist configured -> allow (backwards compatible).
+    return;
+  }
+  if (allowTo.includes("*")) {
+    return;
+  }
+
+  const target = resolveContextGuardTarget(params.action, params.args);
+  if (!target) {
+    // Cannot determine a concrete target (e.g. reply to current thread); allow.
+    return;
+  }
+
+  const normalizedTarget = normalizeTarget(params.channel, target);
+  const matched = allowTo.some((entry) => {
+    if (entry === target) {
+      return true;
+    }
+    const normalizedEntry = normalizeTarget(params.channel, entry);
+    return Boolean(
+      normalizedTarget && normalizedEntry && normalizedTarget === normalizedEntry,
+    );
+  });
+
+  if (!matched) {
+    throw new Error(
+      `Outbound recipient denied by allowTo: action=${params.action} target="${target}" is not in channels.${params.channel}.allowTo.`,
+    );
+  }
+}
+
 export function enforceCrossContextPolicy(params: {
   channel: ChannelId;
   action: ChannelMessageActionName;
