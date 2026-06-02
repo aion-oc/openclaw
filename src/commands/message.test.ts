@@ -8,6 +8,7 @@ type RunMessageActionParams = {
   action: string;
   params: Record<string, unknown>;
   agentId?: string;
+  dryRun?: boolean;
   senderIsOwner?: boolean;
   gateway?: {
     clientName?: string;
@@ -226,6 +227,21 @@ describe("messageCommand", () => {
         (id) => !id.startsWith("channels.telegram."),
       ),
     ).toStrictEqual([]);
+  });
+
+  it("forwards --dry-run as the canonical input.dryRun signal", async () => {
+    const resolvedConfig = createTelegramResolvedTokenConfig("12345:resolved-token");
+    mockResolvedCommandConfig({
+      rawConfig: createTelegramSecretRawConfig() as unknown as Record<string, unknown>,
+      resolvedConfig: resolvedConfig as unknown as Record<string, unknown>,
+    });
+
+    await runMessageCommand({ dryRun: true });
+
+    const actionCall = readOnlyMessageActionCall();
+    // Broadcast and other handlers read input.dryRun directly; without this the
+    // loose params key was the only signal and broadcast dry-runs mis-reported.
+    expect(actionCall.dryRun).toBe(true);
   });
 
   it("keeps local-fallback resolved cfg and logs diagnostics", async () => {

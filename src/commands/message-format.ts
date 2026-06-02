@@ -246,7 +246,10 @@ export function formatMessageCliText(result: MessageActionRunResult): string[] {
   const width = getTerminalTableWidth();
   const opts: FormatOpts = { width };
 
-  if (result.handledBy === "dry-run") {
+  // `dryRun` is the canonical no-send signal on every result variant. Core
+  // gateway/direct sends report handledBy "core" even in dry-run, so keying off
+  // handledBy alone rendered a false "✅ Sent via gateway" line for them.
+  if (result.dryRun) {
     return [muted(`[dry-run] would run ${result.action} via ${result.channel}`)];
   }
 

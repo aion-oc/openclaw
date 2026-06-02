@@ -99,6 +99,9 @@ export async function messageCommand(
       action,
       params: opts,
       deps: outboundDeps,
+      // Pass dryRun as the canonical input signal so broadcast and every action
+      // handler honor it, not just paths that re-read the loose params key.
+      dryRun: opts.dryRun === true,
       agentId: resolveDefaultAgentId(cfg),
       senderIsOwner: opts.senderIsOwner !== false,
       gateway: {
