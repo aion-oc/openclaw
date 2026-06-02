@@ -13,6 +13,7 @@ import { SILENT_REPLY_TOKEN } from "../tokens.js";
 import type { GetReplyOptions, ReplyPayload } from "../types.js";
 import {
   buildContextOverflowRecoveryText,
+  buildModelAuthCredentialsFailureText,
   computeContextAwareReserveTokensFloor,
   MAX_LIVE_SWITCH_RETRIES,
   resolveSessionRuntimeOverrideForProvider,
@@ -466,6 +467,28 @@ describe("computeContextAwareReserveTokensFloor", () => {
     expect(computeContextAwareReserveTokensFloor(99_999)).toBe(20_000);
     expect(computeContextAwareReserveTokensFloor(199_999)).toBe(35_000);
     expect(computeContextAwareReserveTokensFloor(999_999)).toBe(50_000);
+  });
+});
+
+describe("buildModelAuthCredentialsFailureText", () => {
+  it("classifies the Anthropic 401 invalid-credentials failure as a re-auth hint", () => {
+    const text = buildModelAuthCredentialsFailureText(
+      "FailoverError: Failed to authenticate. API Error: 401 Invalid authentication credentials",
+    );
+    expect(text).toContain("Re-authenticate");
+    expect(text).toContain("/login");
+    expect(text).not.toContain("Something went wrong");
+  });
+
+  it("matches a bare invalid-credentials message", () => {
+    expect(
+      buildModelAuthCredentialsFailureText("Invalid authentication credentials"),
+    ).not.toBeNull();
+  });
+
+  it("returns null for unrelated failures", () => {
+    expect(buildModelAuthCredentialsFailureText("CLI exceeded timeout (300s)")).toBeNull();
+    expect(buildModelAuthCredentialsFailureText("some other error")).toBeNull();
   });
 });
 

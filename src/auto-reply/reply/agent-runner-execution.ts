@@ -680,6 +680,11 @@ const CODEX_APP_SERVER_CLIENT_CLOSED_BEFORE_REPLY_RE =
   /\bcodex app-server client closed before turn completed\b/iu;
 const CODEX_APP_SERVER_TURN_COMPLETION_IDLE_TIMEOUT_RE =
   /\bcodex app-server turn idle timed out waiting for turn\/completed\b/iu;
+// Anthropic's 401 body for an invalid/expired credential. Surfaces when the
+// claude-cli runtime runs with an expired Keychain OAuth login; classify it so
+// users get a re-auth hint instead of the generic failure copy.
+const MODEL_AUTH_INVALID_CREDENTIALS_RE =
+  /\binvalid authentication credentials\b|\bfailed to authenticate\b[^\n]{0,40}\b401\b/iu;
 
 function buildCodexAppServerFailureText(message: string): string | null {
   const normalizedMessage = collapseRepeatedFailureDetail(message);
@@ -729,6 +734,14 @@ function buildMissingApiKeyFailureText(message: string): string | null {
   return "⚠️ Missing API key for the selected provider on the gateway. Configure provider auth, then try again.";
 }
 
+export function buildModelAuthCredentialsFailureText(message: string): string | null {
+  const normalizedMessage = collapseRepeatedFailureDetail(message);
+  if (!MODEL_AUTH_INVALID_CREDENTIALS_RE.test(normalizedMessage)) {
+    return null;
+  }
+  return "⚠️ The Claude Code login on the gateway has expired (401: invalid credentials), so I can't run. Re-authenticate it on the gateway host: run `claude`, then `/login`, then `openclaw gateway restart` — and try again.";
+}
+
 function formatForwardedExternalRunFailureText(message: string): string {
   const sanitized = sanitizeUserFacingText(message, { errorContext: true })
     .trim()
@@ -760,6 +773,10 @@ function buildExternalRunFailureReply(
   const missingApiKeyFailure = buildMissingApiKeyFailureText(normalizedMessage);
   if (missingApiKeyFailure) {
     return { text: missingApiKeyFailure, isGenericRunnerFailure: false };
+  }
+  const modelAuthFailure = buildModelAuthCredentialsFailureText(normalizedMessage);
+  if (modelAuthFailure) {
+    return { text: modelAuthFailure, isGenericRunnerFailure: false };
   }
   const oauthRefreshFailure = classifyOAuthRefreshFailure(normalizedMessage);
   if (oauthRefreshFailure) {
